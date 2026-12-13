@@ -49,8 +49,8 @@
 
         <!-- Common TCK Defaults; credentials are opt-in via Maven CLI properties. -->
         <tck_hostname>localhost</tck_hostname>
-        <tck_username></tck_username>
-        <tck_password></tck_password>
+        <tck_username>${env.TCK_USERNAME}</tck_username>
+        <tck_password>${env.TCK_PASSWORD}</tck_password>
         <includedTests>web &amp; persistence</includedTests>
     </properties>
 
