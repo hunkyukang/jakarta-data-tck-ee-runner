@@ -43,19 +43,20 @@ Use Maven's `-pl` (project list) flag to select the target runner module.
 
 ### Optional container credentials
 
-The runner does not define default management credentials. If your target container
-requires TCK credentials, pass them as Maven user properties for that run:
+The runner reads optional management credentials from the `TCK_USERNAME` and
+`TCK_PASSWORD` environment variables. Leave them unset when the target container
+does not require credentials. For example, in Bash:
 
 ```bash
-mvn test -pl runners/runner-liberty \
-  -Dtck_username="$TCK_USERNAME" \
-  -Dtck_password="$TCK_PASSWORD" \
-  "-Dtest=AsyncTests"
+export TCK_USERNAME=admin
+read -rsp "TCK_PASSWORD: " TCK_PASSWORD; echo
+export TCK_PASSWORD
+mvn test -pl runners/runner-liberty "-Dtest=AsyncTests"
 ```
 
-Set `TCK_USERNAME` and `TCK_PASSWORD` in your shell or secret manager first;
-do not put real credentials in a POM, command saved in shell history, or shared logs.
-Only supply credentials to the runner that needs them.
+You can also populate these variables from a secret manager. Do not pass passwords
+as Maven `-D` arguments or include them in shared commands or logs. Supply
+credentials only when the selected runner requires them.
 
 
 ### 1. Open Liberty Runner (`runners/runner-liberty`)
@@ -193,7 +194,7 @@ Surefire XML reports can contain system properties, including `tck_password` whe
 
 When filing an issue, provide:
 1. Target runner module (`runner-liberty`, `runner-glassfish`, or `runner-wildfly`)
-2. Exact Maven command line
+2. Maven command with credentials redacted (never share secrets)
 3. Full stack trace and server log excerpt
 4. Java, Maven, `jakarta.data-tck` version, and target server version/commit
 
