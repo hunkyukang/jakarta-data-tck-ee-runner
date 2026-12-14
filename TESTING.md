@@ -190,7 +190,7 @@ When a TCK test fails, determine whether the failure belongs to the runner harne
 * Missing implementation for Jakarta Persistence 4.0 query annotations
 * Unsupported repository return types or async stage lifecycle violations
 
-Surefire XML reports can contain system properties, including `tck_password` when supplied and host `env.*` values. Do not upload or paste raw `TEST-*.xml` files publicly. Redact the entire XML `<properties>` section (including credential and environment entries) before sharing; inspect ordinary Maven logs too. Keep raw reports local unless they have been reviewed and sanitized.
+Surefire XML reports can contain system properties (including `tck_password` when supplied and host `env.*` values) as well as test output (`<system-out>`) and stack traces. Do not upload or paste raw `TEST-*.xml` files publicly. Inspect the entire report and redact sensitive entries (including `<properties>`, `<system-out>`, and Maven logs) before sharing. Keep raw reports local unless they have been reviewed and sanitized.
 
 When filing an issue, provide:
 1. Target runner module (`runner-liberty`, `runner-glassfish`, or `runner-wildfly`)
