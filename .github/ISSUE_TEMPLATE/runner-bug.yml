@@ -1,0 +1,47 @@
+name: Runner or harness bug
+description: Report a problem with the Maven build, Arquillian setup, or test harness.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove credentials, tokens, private keys, and internal URLs from commands and logs.
+        Never paste or attach raw Surefire `TEST-*.xml` reports.
+  - type: dropdown
+    id: runner
+    attributes:
+      label: Affected module
+      options:
+        - runners/runner-liberty
+        - runners/runner-glassfish
+        - runners/runner-wildfly
+        - Root reactor or shared tooling
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Environment
+      description: Include JDK, Maven, Jakarta Data TCK, and server versions or commits.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Maven command or script to reproduce
+      placeholder: mvn test -pl runners/runner-liberty "-Dtest=AsyncTests"
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: Include any setup steps needed to reproduce the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted stack trace and server log excerpt
+      description: Include the first failure and its cause, if available.
+      render: text

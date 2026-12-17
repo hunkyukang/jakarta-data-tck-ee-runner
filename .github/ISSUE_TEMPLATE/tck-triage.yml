@@ -1,0 +1,55 @@
+name: TCK runtime failure triage
+description: Determine whether a failing TCK test points to the runner or the server.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        See [Diagnosing and reporting failures](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/blob/main/TESTING.md#diagnosing--reporting-failures).
+        Report confirmed runtime defects to the server vendor.
+
+        Remove credentials, tokens, private keys, and internal URLs from commands and logs.
+        Never paste or attach raw Surefire `TEST-*.xml` reports.
+  - type: dropdown
+    id: runner
+    attributes:
+      label: Runner module
+      options:
+        - runners/runner-liberty
+        - runners/runner-glassfish
+        - runners/runner-wildfly
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Environment
+      description: Include the server version or commit, JDK, Maven, and Jakarta Data TCK versions.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Maven command with failing test class or method
+      placeholder: mvn test -pl runners/runner-wildfly "-Dtest=AsyncTests#testAsynchronousInsertExceptionalCompletion"
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: failure
+    attributes:
+      label: Expected result and observed failure
+      description: Did the failure occur during startup, deployment, or test execution?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted stack trace and server log excerpt
+      render: text
+  - type: textarea
+    id: diagnosis
+    attributes:
+      label: Evidence for a harness or runtime issue
+      description: |
+        Did the same test pass on another server? Include any checks of ports, adapters, or data sources,
+        and link to an upstream issue if available.
