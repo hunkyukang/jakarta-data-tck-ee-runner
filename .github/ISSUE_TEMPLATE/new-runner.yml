@@ -1,0 +1,35 @@
+name: New application server runner
+description: Propose running the Jakarta Data TCK on another server.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        See [Adding support for a new application server](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/blob/main/CONTRIBUTING.md#adding-support-for-a-new-application-server).
+        Keep server-specific configuration in the new module. Use placeholders for local paths and credentials.
+  - type: input
+    id: server
+    attributes:
+      label: Server and target version
+    validations:
+      required: true
+  - type: textarea
+    id: module
+    attributes:
+      label: Proposed runner module
+      description: What would this server add? Give the module path to register in the root POM.
+      placeholder: runners/runner-payara
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Container and test setup
+      description: |
+        Which managed Arquillian adapter and Surefire TCK scan would the child POM use?
+        Describe the server home, ports, data source, and arquillian.xml settings. Flag any open questions.
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification and documentation
+      description: |
+        Suggest a Maven command and a first TCK test. What would change in README.md, TESTING.md, and CONTRIBUTING.md?
