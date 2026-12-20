@@ -16,7 +16,6 @@ You **do not** need Open Liberty, GlassFish, or WildFly installed to make meanin
 | Issue | Focus Area | Tools Needed | Track |
 | :--- | :--- | :--- | :--- |
 | [#25](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/25) | Harden `scripts/tck_report.py` against CSV formula injection & malicious/oversized XML | Python 3 (`unittest`) | `security`, `good first issue` |
-| [#16](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/16) | Add `.github/ISSUE_TEMPLATE/` and `.github/PULL_REQUEST_TEMPLATE.md` | Markdown / YAML | `documentation`, `good first issue` |
 | [#8](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/8) | Update & harden `scripts/continue-run.ps1` and `validate-continue-run.ps1` | PowerShell (`pwsh`) | `bug`, `good first issue` |
 | [#20](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/20) | Deduplicate shared dependencies & Surefire config into root `pom.xml` / `runner-common` | Maven (`mvn validate`) | `enhancement`, `good first issue` |
 | [#13](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/13) | Add GitHub Actions CI workflow, Dependabot config, and security scanning | GitHub Actions / YAML | `enhancement`, `help wanted` |
@@ -45,7 +44,6 @@ These issues convert the harness from a single verified runtime (`runner-liberty
 | :---: | :--- | :--- | :--- | :--- |
 | 6 | [#26](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/26) | Bind Open Liberty `httpEndpoint` to `${tck_hostname}` (`localhost`) instead of `*`, default `allowConnectingToRunningServer=false`, and restrict GlassFish Derby access | `runner-liberty`, `runner-glassfish` | Coordinate with `#19` |
 | 7 | [#12](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/12) | Align JDK 21+, `shrinkwrap-bom`, Surefire `3.6.1`, core plugin pinning, `mvnw` checksum, `https://` XSDs, and snapshot repository profile | `pom.xml`, `README.md`, `TESTING.md` | Upstream `jakartaee/data` alignment |
-| 8 | [#16](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/16) | Add `.github/ISSUE_TEMPLATE/` (bug, new server, runtime triage) and `.github/PULL_REQUEST_TEMPLATE.md` with security checklist | `.github/` | Enforce redacted logs/Surefire XML |
 
 ---
 
