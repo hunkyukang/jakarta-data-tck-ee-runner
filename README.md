@@ -195,3 +195,7 @@ After running the provider modules, run
 `python3 scripts/tck_report.py` from the checkout for a side-by-side Markdown
 comparison, or pass `--format csv` for spreadsheet-friendly counts. See
 [Testing Guide](TESTING.md#compare-surefire-reports) for examples.
+
+## Development roadmap
+
+See [ROADMAP.md](ROADMAP.md) for proposed workbench improvements and [ISSUES.md](ISSUES.md) for actionable contributor tasks. Planned features and release targets are not claims of current runtime support or Jakarta Data certification.
