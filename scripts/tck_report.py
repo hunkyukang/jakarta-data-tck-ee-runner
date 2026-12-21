@@ -163,8 +163,11 @@ def render_cases(reports, incomplete, format):
              "| " + " | ".join(headers) + " |",
              "| " + " | ".join(["---"] * len(headers)) + " |"]
     for row in rows:
-        lines.append("| " + " | ".join(escape(v).replace("|", "&#124;").replace("\n", " ")
-                                        .replace("\r", " ") for v in row) + " |")
+        cells = [escape(v).replace("|", "&#124;").replace("\n", " ").replace("\r", " ")
+                 for v in row]
+        if row[-1].startswith("Different"):
+            cells[-1] = f"**{cells[-1]}**"
+        lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 
@@ -179,6 +182,8 @@ def main(argv=None):
         if args.view == "case":
             reports, incomplete = load_case_reports(args.root)
             if reports:
+                if not any(reports.values()) and not incomplete:
+                    raise ValueError("No test cases in Surefire reports; use --view class for counts")
                 print(render_cases(reports, incomplete, args.format), end="")
                 return 0
         else:
