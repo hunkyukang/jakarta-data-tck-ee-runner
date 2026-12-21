@@ -115,12 +115,16 @@ Use trusted local XML from the same selection. The reporter uses only the Python
 ```bash
 python3 scripts/tck_report.py
 python3 scripts/tck_report.py --format csv
+python3 scripts/tck_report.py --view case
+python3 scripts/tck_report.py --view case --format csv
 python3 -B -m unittest discover -s scripts -p 'test_tck_report.py'
 ```
 
 ```powershell
 py -3 scripts/tck_report.py
 py -3 scripts/tck_report.py --format csv
+py -3 scripts/tck_report.py --view case
+py -3 scripts/tck_report.py --view case --format csv
 py -3 -B -m unittest discover -s scripts -p 'test_tck_report.py'
 ```
 
@@ -128,13 +132,13 @@ Pass `--root /path/to/checkout` to read a different checkout. The script sums ev
 
 | Observation | Interpretation |
 | --- | --- |
-| `Same` | Equal pass, fail, error and skip counts on all providers. Check case identities manually until [#37](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/37). |
+| `Same` | Equal pass, fail, error and skip counts on all providers. Use `--view case` to compare individual test identities. |
 | `Different` | At least two observed count tuples differ. Check revisions and selection first. |
 | `Missing data` or a dash | At least one provider lacks a report. Other observed results can still differ. |
-| Exit code 2 | No reports, invalid input or argument error. Inspect the diagnostic. |
+| Exit code 2 | No reports, no test cases in case view, invalid input or argument error. Inspect the diagnostic. |
 | Exit code 0 | Report generation succeeded. The tests may still have failed. |
 
-For example, if Liberty and WildFly fail method `a` while GlassFish fails method `b`, all three can report `1 / 1 / 0 / 0`. Both Markdown and CSV label this `Same`. Inspect the individual `testcase` elements to see which method failed.
+For example, if Liberty and WildFly fail method `a` while GlassFish fails method `b`, all three can report `1 / 1 / 0 / 0`. The default class view labels this `Same` in both Markdown and CSV. Use `--view case` to identify the different failing methods. The case view compares suite, test class and full test name (including parameterized invocations). It distinguishes pass, fail, error, skip, missing, ambiguous duplicates and incomplete details. Count-only reports with nonzero totals are marked incomplete. If all reports contain zero tests and no case details, the case view exits with a diagnostic; use the default class view to inspect counts.
 
 If all tests were skipped, the pass count is zero. Repeated files can inflate totals. Run identity checks are planned in [#38](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/38).
 

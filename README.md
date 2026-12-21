@@ -37,7 +37,7 @@ The Liberty runner writes into the supplied installation and its HTTP endpoint c
 
 ## Compare test results
 
-Run `python3 scripts/tck_report.py` for Markdown or append `--format csv` for CSV. On Windows use `py -3` in place of `python3`. The script reads existing reports. **Same** means equal class totals. Different methods may have failed. See [report interpretation](TESTING.md#compare-surefire-reports) before drawing conclusions.
+Run `python3 scripts/tck_report.py` for Markdown or append `--format csv` for CSV. On Windows use `py -3` in place of `python3`. The script reads existing reports. **Same** means equal class totals. Different methods may have failed. Use `python3 scripts/tck_report.py --view case` (optionally with `--format csv`) to compare individual test outcomes. Inconsistent suite counts qualify affected comparisons as incomplete. See [report interpretation](TESTING.md#compare-surefire-reports) before drawing conclusions.
 
 ## Documentation
 

@@ -63,3 +63,115 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(status([(1, 0, 0, 0), (0, 1, 0, 0), None]),
                          "Different; missing data")
         self.assertEqual(status([(1, 0, 0, 0)] * 3), "Same")
+
+    def write_cases(self, provider, cases, *, total=None, file="TEST-cases.xml"):
+        from xml.etree import ElementTree as ET
+        suite = ET.Element("testsuite", name="tck.Sample", tests=str(len(cases) if total is None else total),
+                           failures=str(sum(outcome == "failure" for _, outcome in cases)),
+                           errors=str(sum(outcome == "error" for _, outcome in cases)),
+                           skipped=str(sum(outcome == "skipped" for _, outcome in cases)))
+        for name, outcome in cases:
+            case = ET.SubElement(suite, "testcase", name=name, classname="tck.Sample")
+            if outcome:
+                ET.SubElement(case, outcome)
+        folder = self.root / "runners" / f"runner-{provider}" / "target" / "surefire-reports"
+        folder.mkdir(parents=True, exist_ok=True)
+        ET.ElementTree(suite).write(folder / file, encoding="utf-8")
+
+    def case_csv(self):
+        from tck_report import load_case_reports, render_cases
+        return list(csv.DictReader(io.StringIO(render_cases(*load_case_reports(self.root), "csv"))))
+
+    def test_equal_totals_different_cases(self):
+        self.write_cases("liberty", [("method[1]", "failure"), ("method[2]", None)])
+        self.write_cases("glassfish", [("method[1]", None), ("method[2]", "failure")])
+        self.write_cases("wildfly", [("method[1]", None), ("method[2]", "failure")])
+        self.assertEqual(next(csv.DictReader(io.StringIO(render_csv(load_reports(self.root)))))["Comparison"], "Same")
+        rows = self.case_csv()
+        self.assertEqual([r["Test case"] for r in rows], ["method[1]", "method[2]"])
+        self.assertEqual([r["Comparison"] for r in rows], ["Different", "Different"])
+        self.assertEqual(rows[0]["Open Liberty"], "fail")
+
+    def test_duplicate_missing_skipped_and_incomplete(self):
+        self.write_cases("liberty", [("a", "skipped"), ("b", None)])
+        self.write_cases("liberty", [("b", None)], file="TEST-repeat.xml")
+        self.write_cases("glassfish", [("b", "error")])
+        self.write("wildfly", "tck.Sample", tests=2)
+        a, b, summary = self.case_csv()
+        self.assertEqual([a[p] for p in ("Open Liberty", "GlassFish", "WildFly")],
+                         ["skip", "missing", "incomplete"])
+        self.assertEqual(b["Open Liberty"], "ambiguous")
+        self.assertEqual(b["GlassFish"], "error")
+        self.assertEqual(summary["Comparison"], "Incomplete data")
+
+    def test_case_cli_markdown_and_csv(self):
+        self.write_cases("liberty", [("=SUM(1|2)", None)])
+        command = [sys.executable, str(Path(__file__).with_name("tck_report.py")),
+                   "--root", str(self.root), "--view", "case"]
+        md = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(md.returncode, 0, md.stderr)
+        self.assertIn("=SUM(1&#124;2)", md.stdout)
+        result = subprocess.run(command + ["--format", "csv"], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(next(csv.DictReader(io.StringIO(result.stdout)))["Test case"], "'=SUM(1|2)")
+
+    def test_case_markdown_highlights_differences(self):
+        self.write_cases("liberty", [("method", "failure")])
+        self.write_cases("glassfish", [("method", None)])
+        from tck_report import load_case_reports, render_cases
+        reports = load_case_reports(self.root)
+        self.assertIn("**Different; Missing data**", render_cases(*reports, "markdown"))
+        self.assertEqual(self.case_csv()[0]["Comparison"], "Different; Missing data")
+
+    def test_case_cli_zero_tests_has_clear_diagnostic(self):
+        self.write("liberty", "tck.Empty", tests=0)
+        command = [sys.executable, str(Path(__file__).with_name("tck_report.py")),
+                   "--root", str(self.root)]
+        for fmt in ("markdown", "csv"):
+            with self.subTest(format=fmt):
+                result = subprocess.run(command + ["--view", "case", "--format", fmt],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("No test cases in Surefire reports", result.stderr)
+                self.assertEqual(result.stdout, "")
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("tck.Empty", result.stdout)
+
+    def test_case_cli_counts_only_still_reports_incomplete(self):
+        self.write("liberty", "tck.Sample", tests=2)
+        command = [sys.executable, str(Path(__file__).with_name("tck_report.py")),
+                   "--root", str(self.root), "--view", "case"]
+        for fmt in ("markdown", "csv"):
+            with self.subTest(format=fmt):
+                result = subprocess.run(command + ["--format", fmt],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("Incomplete data", result.stdout)
+
+    def test_contradictory_counts_qualify_case_comparison(self):
+        from xml.etree import ElementTree as ET
+        from tck_report import load_case_reports, render_cases
+        for provider in ("liberty", "glassfish", "wildfly"):
+            self.write_cases(provider, [("method", None)])
+        path = (self.root / "runners" / "runner-liberty" / "target"
+                / "surefire-reports" / "TEST-cases.xml")
+        tree = ET.parse(path)
+        tree.getroot().set("failures", "1")
+        tree.write(path, encoding="utf-8")
+        rows = self.case_csv()
+        self.assertEqual([rows[0][p] for p in ("Open Liberty", "GlassFish", "WildFly")],
+                         ["pass", "pass", "pass"])
+        self.assertEqual(rows[0]["Comparison"], "Incomplete data")
+        self.assertEqual(rows[1]["Comparison"], "Incomplete data")
+        md = render_cases(*load_case_reports(self.root), "markdown")
+        self.assertIn("| method | pass | pass | pass | Incomplete data |", md)
+
+    def test_incomplete_counts_preserve_observed_differences(self):
+        from tck_report import load_case_reports, render_cases
+        self.write_cases("liberty", [("method", "failure")], total=2)
+        self.write_cases("glassfish", [("method", None)])
+        self.write_cases("wildfly", [("method", None)])
+        self.assertEqual(self.case_csv()[0]["Comparison"], "Different; Incomplete data")
+        md = render_cases(*load_case_reports(self.root), "markdown")
+        self.assertIn("**Different; Incomplete data**", md)
