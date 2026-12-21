@@ -1,103 +1,48 @@
-# Issues & Contributor Roadmap
+# Contributor issue guide
 
-This guide helps contributors navigate the open backlog for **Jakarta Data TCK Multi-Provider Runner**, choose an issue that fits their environment and skills, and understand how tasks relate across modules.
+[Open issues](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues?q=is%3Aissue+is%3Aopen) have the latest status, owners and acceptance criteria. Check [starter tasks](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/labels/good%20first%20issue) and [help wanted](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/labels/help%20wanted) before choosing a task.
 
-> **Live Issue Tracker:** Issue status changes as PRs merge. Always check the live [Open Issues](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues) page before starting work:
-> * All Open Issues: <https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues>
-> * Starter Issues (`good first issue`): <https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/labels/good%20first%20issue>
-> * Security & Hardening (`security`): <https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/labels/security>
+## Where to start
 
----
+- **Without a server** use synthetic reports for [#25](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/25) and [#37](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/37), a disposable PowerShell checkout for [#8](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/8), or build checks for [#13](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/13).
+- **With a server** collect the same smoke selection for [#22](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/22). Focus on injection for [#19](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/19), deployment for [#10](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/10) or listener configuration for [#26](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/26).
+- **For a new report** search open and closed issues first. Use the [issue forms](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/new/choose) and [triage checklist](TESTING.md#diagnosing--reporting-failures). Send sensitive findings [privately](SECURITY.md).
 
-## Quick Start: Issues Requiring No Local Application Server
+## Planned work
 
-You **do not** need Open Liberty, GlassFish, or WildFly installed to make meaningful contributions. These issues can be completed and verified locally using only Git, Maven (`mvn -B validate`), Python 3, or PowerShell:
+P1 covers correctness, isolation and reliable evidence. P2 improves portability and automation. P3 covers optional extensions and publication. Targets are proposals. See the [roadmap](ROADMAP.md) for sequencing and [contribution guide](CONTRIBUTING.md) for checks.
 
-| Issue | Focus Area | Tools Needed | Track |
-| :--- | :--- | :--- | :--- |
-| [#25](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/25) | Harden `scripts/tck_report.py` against CSV formula injection & malicious/oversized XML | Python 3 (`unittest`) | `security`, `good first issue` |
-| [#8](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/8) | Update & harden `scripts/continue-run.ps1` and `validate-continue-run.ps1` | PowerShell (`pwsh`) | `bug`, `good first issue` |
-| [#20](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/20) | Deduplicate shared dependencies & Surefire config into root `pom.xml` / `runner-common` | Maven (`mvn validate`) | `enhancement`, `good first issue` |
-| [#13](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/13) | Add GitHub Actions CI workflow, Dependabot config, and security scanning | GitHub Actions / YAML | `enhancement`, `help wanted` |
+| Issue | Task | Priority | Proposed target |
+| --- | --- | --- | --- |
+| [#8](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/8) | Resume interrupted runs | P1 | v0.1.0 |
+| [#12](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/12) | JDK and dependency alignment | P1 | v0.1.0 |
+| [#13](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/13) | Build and tooling CI | P1 | v0.1.0 |
+| [#24](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/24) | SigTest isolation | P1 | v0.1.0 |
+| [#25](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/25) | Harden XML and CSV handling | P1 | v0.1.0 |
+| [#26](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/26) | Local network isolation | P1 | v0.1.0 |
+| [#37](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/37) | Test-case comparisons | P1 | v0.1.0 |
+| [#20](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/20) | Shared Maven configuration | P2 | v0.1.0 |
+| [#10](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/10) | WildFly verification | P1 | v0.2.0 |
+| [#19](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/19) | GlassFish injection and Derby setup | P1 | v0.2.0 |
+| [#22](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/22) | Common smoke suite | P1 | v0.2.0 |
+| [#39](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/39) | Isolated server workspaces | P1 | v0.2.0 |
+| [#7](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/7) | Signature tests | P2 | v0.2.0 |
+| [#11](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/11) | Test selection and container modes | P2 | v0.2.0 |
+| [#18](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/18) | Data version profiles | P2 | v0.2.0 |
+| [#21](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/21) | Cross-drive Surefire warnings | P2 | v0.2.0 |
+| [#40](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/40) | Fail-at-end execution | P2 | v0.2.0 |
+| [#38](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/38) | Execution manifests and history | P1 | v0.3.0 |
+| [#42](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/42) | Failure classification | P2 | v0.3.0 |
+| [#41](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/41) | Environment diagnostics | P2 | v0.4.0 |
+| [#43](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/43) | Cross-platform CLI | P2 | v0.4.0 |
+| [#46](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/46) | Run providers concurrently with independent ports and cleanup | P2 | v0.4.0 |
+| [#47](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/47) | Check upstream Jakarta Data changes against a pinned TCK baseline | P2 | v0.4.0 |
+| [#49](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/49) | Support offline reruns with a prepared local cache | P3 | v0.4.0 |
+| [#44](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/44) | HTML and historical regressions | P3 | v0.5.0 |
+| [#48](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/48) | Publish sanitized TCK summaries for pull requests and GitHub Pages | P3 | v0.5.0 |
+| [#50](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/50) | Prototype an isolated container-based TCK run | P3 | v0.5.0 |
+| [#51](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/51) | Evaluate a maintained database alternative for persistence tests | P3 | v0.5.0 |
+| [#52](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/52) | Automate release checks and draft release notes | P3 | v1.0.0 |
+| [#53](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/53) | Build a documentation site from the repository guides | P3 | v1.0.0 |
 
----
-
-## Prioritized Issue Roadmap
-
-### P1 — Core Multi-Provider Verification & High-Priority Security
-
-These issues convert the harness from a single verified runtime (`runner-liberty`) into a reliable, automated multi-provider runner and resolve high-priority security findings:
-
-| Priority | Issue | Summary | Affected Area | Related |
-| :---: | :--- | :--- | :--- | :--- |
-| 1 | [#19](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/19) | Fix `runner-glassfish` `AsyncTests` injection error, `persistence.xml` packaging, and idempotent `DerbyPool` setup | `runners/runner-glassfish` | Follow-up to completed `#9` |
-| 2 | [#10](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/10) | Complete `runner-wildfly`: EE 11 Servlet protocol, `DefaultDataSource` setup, and TCK verification | `runners/runner-wildfly`, `TESTING.md` | Required before `#22` smoke baseline |
-| 3 | [#13](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/13) | Add CI workflow (`mvn test-compile`, `test_tck_report.py`, SHA-pinned actions, OSV/Trivy, Gitleaks, SBOM, `.github/dependabot.yml`) | `.github/workflows/` | Sanitize uploaded Surefire artifacts |
-| 4 | [#24](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/24) | Isolate `sigtest-maven-plugin` from `compile` scope to eliminate vulnerable `guava` / `plexus-utils` / `commons-lang3` transitives | `pom.xml`, `runners/*` | Coordinate with `#7`, `#20` |
-| 5 | [#25](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/25) | Neutralize CSV formulas (`=`, `+`, `-`, `@`, `\t`, `\r`), reject inline `<!DOCTYPE`/`<!ENTITY>`, cap XML size, and skip symlinks | `scripts/tck_report.py`, `scripts/test_tck_report.py` | Standalone PR |
-
----
-
-### P2 — Security Hardening, Build Alignment & Onboarding
-
-| Priority | Issue | Summary | Affected Area | Related |
-| :---: | :--- | :--- | :--- | :--- |
-| 6 | [#26](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/26) | Bind Open Liberty `httpEndpoint` to `${tck_hostname}` (`localhost`) instead of `*`, default `allowConnectingToRunningServer=false`, and restrict GlassFish Derby access | `runner-liberty`, `runner-glassfish` | Coordinate with `#19` |
-| 7 | [#12](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/12) | Align JDK 21+, `shrinkwrap-bom`, Surefire `3.6.1`, core plugin pinning, `mvnw` checksum, `https://` XSDs, and snapshot repository profile | `pom.xml`, `README.md`, `TESTING.md` | Upstream `jakartaee/data` alignment |
-
----
-
-### P3 — Execution Flexibility, TCK Coverage & Developer Experience
-
-| Priority | Issue | Summary | Affected Area | Related |
-| :---: | :--- | :--- | :--- | :--- |
-| 9 | [#11](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/11) | Add Maven profiles for TCK test groups (`web`, `persistence`, `signature`), EE profiles, and managed vs. remote container modes | `pom.xml`, `runners/*`, `TESTING.md` | Enables repeatable group runs |
-| 10 | [#18](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/18) | Add Jakarta Data `1.0` (`1.0.2`) vs. `1.1` (`1.1.0-SNAPSHOT`) profiles and verify Arquillian/Jakarta BOM compatibility | `pom.xml`, `TESTING.md` | Pairs with `#12` |
-| 11 | [#7](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/7) | Automate JDK `jimage extract` and complete `-Dgroups=signature` support across all three runners | `pom.xml`, `runners/*` | Pairs with `#24` |
-| 12 | [#8](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/8) | Update `scripts/continue-run.ps1` for `-Runner` / per-module Surefire paths, drop `clean`, add `mvn.cmd` input validation, prohibit DTDs, and isolate validation in `$env:TEMP` | `scripts/continue-run.ps1`, `scripts/validate-continue-run.ps1` | Standalone PR |
-| 13 | [#21](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/21) | Resolve Windows cross-drive Surefire Boot Manifest-JAR `.dumpstream` warning (`'other' has different root`) | `pom.xml` / `runners/*` | Windows DX |
-| 14 | [#20](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/20) | Refactor duplicated dependencies and Surefire configuration into root `pom.xml` or a `runner-common` POM | `pom.xml`, `runners/*` | Pairs cleanly with `#24` |
-
----
-
-### P4 — Ecosystem Expansion (After Core 3 Providers Are Verified)
-
-| Priority | Issue | Summary | Affected Area | Prerequisite |
-| :---: | :--- | :--- | :--- | :--- |
-| 15 | [#22](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/22) | Define the shared multi-provider smoke suite and Provider Capability Matrix first; then onboard `runner-payara` and/or `runner-tomee` | `TESTING.md`, `runners/*` | Sequence Payara/TomEE after `#10` and `#19` pass the smoke suite |
-
----
-
-## How to Pick Up & Ship an Issue
-
-1. **Comment on the issue first** so other contributors know it is claimed and you can clarify scope with the maintainer.
-2. **Create a focused branch from `main`** (e.g., `fix/25-harden-tck-report` or `feat/10-wildfly-ee11`):
-   ```bash
-   git checkout main
-   git pull --ff-only
-   git checkout -b <type>/<issue-number>-<short-description>
-   ```
-3. **Keep PRs focused to one issue** (or closely coupled pairs when explicitly noted). Do not mix unrelated refactorings into bug-fix PRs.
-4. **Run the relevant local checks before opening a PR:**
-   * Maven reactor validation (all PRs):
-     ```bash
-     mvn -B validate
-     ```
-   * Python report unit tests (for `scripts/tck_report.py` changes):
-     ```bash
-     python -m unittest discover -s scripts -p "test_tck_report.py" -v
-     ```
-   * PowerShell helper validation (for `scripts/continue-run.ps1` changes):
-     ```powershell
-     pwsh -NoProfile -File ./scripts/validate-continue-run.ps1
-     ```
-   * Working-tree hygiene:
-     ```bash
-     git diff --check
-     ```
-5. **Observe security hygiene:**
-   * Never commit tokens, passwords, private keys, or internal URLs.
-   * Never attach raw `TEST-*.xml` Surefire files publicly without inspecting the entire file and stripping sensitive data (`<properties>`, `<system-out>`, and stack traces).
-   * Keep runtime implementation bugs separate from harness fixes per [CONTRIBUTING.md](CONTRIBUTING.md#runtime-specific-defects-vs-runner-issues).
-
-For detailed contribution workflows, architecture rules, and module creation steps, see [CONTRIBUTING.md](CONTRIBUTING.md) and [TESTING.md](TESTING.md).
+When a task closes or moves, update this index and the roadmap together. Keep detailed implementation notes in the issue.
