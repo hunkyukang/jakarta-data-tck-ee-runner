@@ -44,6 +44,16 @@ After a vulnerability has been investigated and an appropriate fix or mitigation
 
 Please avoid publishing exploit details before a reasonable opportunity has been provided to address the issue.
 
+## Running local tests
+
+Use disposable installations and databases on an isolated test host. Before a run, check port ownership and restrict network access to the test host. After interruption, identify which processes belong to the run before stopping anything.
+
+- Liberty's [server configuration](runners/runner-liberty/src/main/liberty/config/server.xml) sets `host="*"` and `httpsPort="-1"`. The adapter permits connecting to a running server. Use a fresh installation and confirm no other server uses that name or port.
+- GlassFish configures a Derby client for `localhost:1527`. Check the actual listener separately. Follow [#26](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/26) for network isolation and [#39](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/39) for writable server directories.
+- Leave `TCK_USERNAME` and `TCK_PASSWORD` unset unless required. Use short-lived test credentials. An environment variable can still appear as a Surefire system property.
+- Keep raw XML, exported deployments, logs and diagnostic dumps private. For public triage, copy only the minimum reviewed counts and exception excerpt. Inspect properties, standard output, standard error, user directories, hosts and tokens before sharing.
+- Use trusted local reports with the comparison script. Treat CSV fields as text when importing into a spreadsheet. XML and CSV hardening is tracked in [#25](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/25).
+
 ## Security Best Practices
 
 When running the TCK runner:

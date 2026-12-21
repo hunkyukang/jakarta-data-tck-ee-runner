@@ -1,218 +1,143 @@
-# Testing Guide
+# Testing guide
 
-## Overview
+Run runner commands from the directory containing the root `pom.xml`. Use a disposable workspace and server home. Review the [network and credential precautions](SECURITY.md#running-local-tests) first.
 
-This repository provides a multi-provider test runner for executing the Jakarta Data 1.1 TCK against Jakarta EE application servers (Open Liberty, GlassFish, and WildFly).
+## Prepare the snapshot
 
-The project is structured as a multi-module Maven reactor:
-* `runners/runner-liberty`: Open Liberty managed runner module
-* `runners/runner-glassfish`: GlassFish managed runner module (Phase 2)
-* `runners/runner-wildfly`: WildFly managed runner module (Phase 3)
+Check `java -version` and `mvn -version`. Maven reports the JDK it actually uses. Start with Maven 3.9+ and JDK 21, then check the chosen server's requirements in the [compatibility guide](COMPATIBILITY.md).
 
----
+The parent requests both `jakarta.data-api` and `jakarta.data-tck` at `1.1.0-SNAPSHOT`. A snapshot name can refer to different builds. The following [example revision](https://github.com/jakartaee/data/tree/c65e7ba49bc96ab382ac7ffc8517c02026bb0519) contains the named tests and matching Maven version. Its server results are unverified.
 
-## Prerequisites
+Start at the runner root with a free sibling directory named `data-tck-source`. The following commands work in Bash and PowerShell. Stop on any error. If the sibling already exists, use a fresh directory or a separate Git worktree to preserve changes.
 
-Before running the tests, verify your environment:
-
-* **JDK 17 or 21** (building `jakartaee/data` `1.1.0-SNAPSHOT` locally requires **JDK 21+**)
-* **Maven 3.9+**
-* **Git**
-* **Jakarta Data 1.1 TCK in local Maven repository (`~/.m2`)**:
-  ```bash
-  git clone https://github.com/jakartaee/data.git
-  cd data
-  mvn clean install -DskipTests
-  ```
-* Pre-built target runtime:
-  * Open Liberty development build image (e.g. `/d/opensource/open-liberty/dev/build.image/wlp`, or auto-created by `liberty-maven-plugin`)
-  * GlassFish 8 distribution (e.g. `/d/opensource/glassfish/glassfish8`, or auto-provisioned via `-Pglassfish-auto-provision`)
-  * WildFly distribution (e.g. `/d/opensource/wildfly/dist/target/wildfly`)
-
-Verify Java and Maven:
-```bash
-java -version
-mvn -version
+```sh
+git rev-parse HEAD
+git clone https://github.com/jakartaee/data.git ../data-tck-source
+git -C ../data-tck-source checkout --detach c65e7ba49bc96ab382ac7ffc8517c02026bb0519
+git -C ../data-tck-source rev-parse HEAD
+mvn -B -f ../data-tck-source/pom.xml clean install -DskipTests
+mvn -B validate
 ```
 
----
+Use the same Maven settings and local repository for both builds. Record both Git revisions. A fresh local Maven repository per investigation prevents another build from overwriting the same snapshot. If using `-Dmaven.repo.local`, pass the same absolute path to every command.
 
-## Running TCK Tests
+## Select tests
 
-Use Maven's `-pl` (project list) flag to select the target runner module.
+Choose a module with `-pl`. Surefire scans `jakarta.data:jakarta.data-tck`. Use `-Dtest=ClassName` or `-Dtest=ClassName#methodName`. Quote each entire property argument in PowerShell. The parent supplies the JUnit tag expression `web & persistence` through `includedTests`. Both tags must match. The [upstream annotations](https://github.com/jakartaee/data/tree/c65e7ba49bc96ab382ac7ffc8517c02026bb0519/tck/src/main/java/ee/jakarta/tck/data/framework/junit/anno) can contribute several tags to a class.
+
+The examples below are selections to try. See the [matrix](COMPATIBILITY.md) for recorded outcomes. Use one server at a time on a shared host.
+
+### Open Liberty
+
+Use a dedicated installation that provides `data-1.1`. Look for that feature in the server start message `CWWKF0012I`. The runner copies Derby drivers into shared resources.
+
+```bash
+export WLP_HOME="/path/to/wlp"
+mvn -B test -pl runners/runner-liberty "-Dliberty.installDirectory=$WLP_HOME" "-Dtest=AsyncTests"
+mvn -B test -pl runners/runner-liberty "-Dliberty.installDirectory=$WLP_HOME" "-Dtest=StatefulPersistenceEntityTests#testModifyPersistedEntity"
+```
+
+```powershell
+$env:WLP_HOME = 'D:\test-servers\wlp'
+mvn -B test -pl runners/runner-liberty "-Dliberty.installDirectory=$env:WLP_HOME" "-Dtest=AsyncTests#testAsynchronousInsertExceptionalCompletion"
+```
+
+### GlassFish
+
+Choose either the optional distribution profile or a dedicated external GlassFish 8 installation. The auto-provision profile unpacks under `runners/runner-glassfish/target/`. A repeated run can encounter existing JDBC resources. See [#19](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/19).
+
+```sh
+mvn -B test -pl runners/runner-glassfish -Pglassfish-auto-provision "-Dtest=CDITests"
+```
+
+```bash
+export GF_HOME="/path/to/glassfish8"
+mvn -B test -pl runners/runner-glassfish "-Dglassfish.home=$GF_HOME" "-Dtest=CDITests"
+```
+
+```powershell
+$env:GF_HOME = 'D:\test-servers\glassfish8'
+mvn -B test -pl runners/runner-glassfish "-Dglassfish.home=$env:GF_HOME" "-Dtest=CDITests"
+```
+
+To investigate the injection failure, substitute `"-Dtest=AsyncTests"` and inspect the exported WAR. Check deployment, datasource and version evidence separately.
+
+### WildFly
+
+Supply a dedicated distribution with `standalone.xml`. Check the management endpoint and default datasource first. The following run is experimental under [#10](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/10).
+
+```bash
+export WF_HOME="/path/to/wildfly"
+mvn -B test -pl runners/runner-wildfly "-Dwildfly.home=$WF_HOME" "-Dtest=AsyncTests"
+```
+
+```powershell
+$env:WF_HOME = 'D:\test-servers\wildfly'
+mvn -B test -pl runners/runner-wildfly "-Dwildfly.home=$env:WF_HOME" "-Dtest=AsyncTests"
+```
+
+### Cross-provider execution
+
+Use a fresh runner checkout or privately archive and move previous report directories before a new comparison. Set all three paths above in the same shell. [Maven fail-at-end](https://maven.apache.org/guides/mini/guide-multiple-modules.html) lets independent modules continue after a failure. Full provider validation of this procedure is tracked in [#40](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/40). Avoid parallel execution because GlassFish and WildFly both target port 8080.
+
+```bash
+mvn -B --fail-at-end test "-Dliberty.installDirectory=$WLP_HOME" "-Dglassfish.home=$GF_HOME" "-Dwildfly.home=$WF_HOME" "-Dtest=AsyncTests"
+result=$?
+echo "Maven exit code $result"
+```
+
+```powershell
+mvn -B --fail-at-end test "-Dliberty.installDirectory=$env:WLP_HOME" "-Dglassfish.home=$env:GF_HOME" "-Dwildfly.home=$env:WF_HOME" "-Dtest=AsyncTests"
+$result = $LASTEXITCODE
+Write-Output "Maven exit code $result"
+```
+
+Preserve this status in automation. Check the reactor summary for modules that never ran. A report command can succeed even if Maven failed.
 
 ### Optional container credentials
 
-The runner reads optional management credentials from the `TCK_USERNAME` and
-`TCK_PASSWORD` environment variables. Leave them unset when the target container
-does not require credentials. For example, in Bash:
+The parent maps `TCK_USERNAME` and `TCK_PASSWORD` into Surefire properties. Leave both unset unless needed. Use a secret manager or a private shell prompt. Keep secrets out of arguments, screenshots and logs. See [Security](SECURITY.md).
 
-```bash
-export TCK_USERNAME=admin
-read -rsp "TCK_PASSWORD: " TCK_PASSWORD; echo
-export TCK_PASSWORD
-mvn test -pl runners/runner-liberty "-Dtest=AsyncTests"
-```
+## Resuming interrupted runs
 
-You can also populate these variables from a secret manager. Do not pass passwords
-as Maven `-D` arguments or include them in shared commands or logs. Supply
-credentials only when the selected runner requires them.
+Until [#8](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/8) is resolved, rerun a specific module and selection with Maven after saving earlier evidence. The current helper reads root-level reports, treats suites with zero failures and errors as complete and invokes `clean verify`. A skipped or partial suite can therefore be misclassified. Its validator writes example XML under the root `target/`. Use a disposable checkout for that validator.
 
-
-### 1. Open Liberty Runner (`runners/runner-liberty`)
-
-#### Run an entire TCK test class:
-```bash
-mvn test -pl runners/runner-liberty \
-  "-Dliberty.installDirectory=/d/opensource/open-liberty/dev/build.image/wlp" \
-  "-Dtest=AsyncTests"
-```
-
-#### Run a specific test method:
-```bash
-mvn test -pl runners/runner-liberty \
-  "-Dliberty.installDirectory=/d/opensource/open-liberty/dev/build.image/wlp" \
-  "-Dtest=AsyncTests#testAsynchronousInsertExceptionalCompletion"
-```
-
-#### Run persistence unit / stateful tests:
-```bash
-mvn test -pl runners/runner-liberty \
-  "-Dliberty.installDirectory=/d/opensource/open-liberty/dev/build.image/wlp" \
-  "-Dtest=StatefulPersistenceEntityTests#testModifyPersistedEntity"
-```
-
-### 2. GlassFish Runner (`runners/runner-glassfish` - Phase 2)
-
-#### Option A: Auto-provision GlassFish 8 (no manual download required)
-
-The `glassfish-auto-provision` Maven profile downloads and unpacks the GlassFish 8 distribution from Maven Central (HTTPS, checksum-verified) into `target/glassfish8` before tests run:
-
-```bash
-mvn test -pl runners/runner-glassfish \
-  -Pglassfish-auto-provision \
-  "-Dtest=CDITests"
-```
-
-#### Option B: Use a pre-installed GlassFish 8 distribution
-```bash
-mvn test -pl runners/runner-glassfish \
-  "-Dglassfish.home=/d/opensource/glassfish/glassfish8" \
-  "-Dtest=CDITests"
-```
-
-#### Verify async and persistence TCK tests:
-
-```bash
-mvn test -pl runners/runner-glassfish \
-  -Pglassfish-auto-provision \
-  "-Dtest=AsyncTests"
-
-mvn test -pl runners/runner-glassfish \
-  -Pglassfish-auto-provision \
-  "-Dtest=StatefulPersistenceEntityTests"
-```
-
-### 3. WildFly Runner (`runners/runner-wildfly` - Phase 3)
-
-#### Run against WildFly:
-```bash
-mvn test -pl runners/runner-wildfly \
-  "-Dwildfly.home=/path/to/wildfly" \
-  "-Dtest=AsyncTests"
-```
-
-### 4. Cross-Provider Execution
-
-Run the same test across all configured runner modules sequentially:
-```bash
-mvn test \
-  "-Dliberty.installDirectory=/d/opensource/open-liberty/dev/build.image/wlp" \
-  "-Dglassfish.home=/d/opensource/glassfish/glassfish8" \
-  "-Dwildfly.home=/path/to/wildfly" \
-  "-Dtest=AsyncTests"
-```
-
----
-
-## Resuming Interrupted Runs (PowerShell Helper)
-
-`scripts/continue-run.ps1` inspects Surefire `TEST-*.xml` reports and re-runs only test suites that have not previously passed, with validation in `scripts/validate-continue-run.ps1`:
+To inspect the generated command without invoking Maven, use PowerShell.
 
 ```powershell
 ./scripts/continue-run.ps1 -Test "ee.jakarta.tck.data.web.async.AsyncTests,ee.jakarta.tck.data.core.cdi.CDITests" -DryRun
 ```
 
-> **Note:** Updating `scripts/continue-run.ps1` for per-runner report directories (`runners/runner-*/target/surefire-reports`) and `-Runner` selection is tracked in [Issue #8](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/8).
+## Compare Surefire reports
 
----
+Use trusted local XML from the same selection. The reporter uses only the Python standard library.
 
-## Runtime Verification
-
-### Provider Verification Matrix
-| Runner Module | Verified Passing | Current Gaps / Open Issues |
-| :--- | :--- | :--- |
-| `runner-liberty` | `AsyncTests`, `StatefulPersistenceEntityTests` | Persistence 4.0 query annotations (Liberty runtime limitation) |
-| `runner-glassfish` | `CDITests` (`2/2`) | `AsyncTests` & persistence verification pending ([#9](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/9), [#19](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/19)); auto-provisioning via `-Pglassfish-auto-provision` |
-| `runner-wildfly` | Reactor compilation | EE 11 protocol, `DefaultDataSource` & verification ([#10](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/10)) |
-
-### Verifying Open Liberty Feature Installation
-When validating tests against Open Liberty, confirm from server console output that `data-1.1` is installed:
-```text
-CWWKF0012I: The server installed the following features: [..., data-1.1, ...]
+```bash
+python3 scripts/tck_report.py
+python3 scripts/tck_report.py --format csv
+python3 -B -m unittest discover -s scripts -p 'test_tck_report.py'
 ```
-The server must not fall back to `data-1.0`.
 
-### Database Configuration
+```powershell
+py -3 scripts/tck_report.py
+py -3 scripts/tck_report.py --format csv
+py -3 -B -m unittest discover -s scripts -p 'test_tck_report.py'
+```
 
-#### Open Liberty
-`runner-liberty` automatically packages Apache Derby jars (`derby`, `derbytools`, `derbyshared`) into `${wlp}/usr/shared/resources/derby` and initializes `DefaultDataSource` in `server.xml`, eliminating the need for an external database daemon.
+Pass `--root /path/to/checkout` to read a different checkout. The script sums every `TEST-*.xml` with the same suite name per provider under `runners/runner-*/target/surefire-reports/`.
 
-#### GlassFish
-* **Derby database path**: The `DerbyPool` connection pool is created via `postBootCommands` with `databaseName=${glassfish.home}/domains/domain1/config/derbyDB`, scoping Derby database files to the GlassFish domain config directory.
-* **Derby network**: GlassFish starts an embedded Derby network server on `localhost:1527` (`enableDerby=true` in `arquillian.xml`), so Derby is not exposed to external network interfaces.
-* **JUnit 5 autodetection**: If GlassFish-managed container test discovery requires it, add `junit.jupiter.extensions.autodetection.enabled=true` as a Surefire system property variable (tracked per [CONTRIBUTING.md](CONTRIBUTING.md) runtime-verification notes).
+| Observation | Interpretation |
+| --- | --- |
+| `Same` | Equal pass, fail, error and skip counts on all providers. Check case identities manually until [#37](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/37). |
+| `Different` | At least two observed count tuples differ. Check revisions and selection first. |
+| `Missing data` or a dash | At least one provider lacks a report. Other observed results can still differ. |
+| Exit code 2 | No reports, invalid input or argument error. Inspect the diagnostic. |
+| Exit code 0 | Report generation succeeded. The tests may still have failed. |
 
----
+For example, if Liberty and WildFly fail method `a` while GlassFish fails method `b`, all three can report `1 / 1 / 0 / 0`. Both Markdown and CSV label this `Same`. Inspect the individual `testcase` elements to see which method failed.
+
+If all tests were skipped, the pass count is zero. Repeated files can inflate totals. Run identity checks are planned in [#38](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/38).
 
 ## Diagnosing & Reporting Failures
 
-When a TCK test fails, determine whether the failure belongs to the runner harness or the underlying runtime implementation:
-
-### Harness / Configuration Issue (Fix in this repo)
-* Port or JNDI binding conflicts
-* Arquillian adapter classpath collision or protocol mismatch
-* Embedded Derby / datasource driver missing from server shared resources
-* Arquillian container lifecycle timeout
-
-### Runtime Implementation Defect (Report to server vendor)
-* Internal NPE or ClassCastException during persistence-unit bootstrap (e.g. Open Liberty #35697)
-* Missing implementation for Jakarta Persistence 4.0 query annotations
-* Unsupported repository return types or async stage lifecycle violations
-
-Surefire XML reports can contain system properties (including `tck_password` when supplied and host `env.*` values) as well as test output (`<system-out>`) and stack traces. Do not upload or paste raw `TEST-*.xml` files publicly. Inspect the entire report and redact sensitive entries (including `<properties>`, `<system-out>`, and Maven logs) before sharing. Keep raw reports local unless they have been reviewed and sanitized.
-
-When filing an issue, provide:
-1. Target runner module (`runner-liberty`, `runner-glassfish`, or `runner-wildfly`)
-2. Maven command with credentials redacted (never share secrets)
-3. Full stack trace and server log excerpt
-4. Java, Maven, `jakarta.data-tck` version, and target server version/commit
-
----
-
-## Compare Surefire reports
-
-The report reads local `TEST-*.xml` files under the runner modules'
-`target/surefire-reports` directories. It does not start a runtime or run tests.
-Python 3 is sufficient; no extra Python packages are required.
-
-```bash
-python3 scripts/tck_report.py > tck-comparison.md
-python3 scripts/tck_report.py --format csv > tck-comparison.csv
-python3 -m unittest discover -s scripts -p 'test_tck_report.py'
-```
-
-Pass `--root /path/to/checkout` to read reports from a different checkout.
-The comparison summarizes pass, fail, error, and skip counts by test class.
-Missing data is not treated as zero, and different observed counts are
-highlighted. Remove stale reports before running the TCK for a new comparison.
+Start with [troubleshooting](TROUBLESHOOTING.md). Record both Git revisions, the sanitized command, OS, JDK, Maven, server build, database, selected tags and methods, module status and counts. Include only reviewed excerpts showing the earliest relevant error. Use the [issue forms](https://github.com/mhnuk2007/jakarta-data-tck-ee-runner/issues/new/choose) for public triage and the [private reporting channel](SECURITY.md) for security concerns.
