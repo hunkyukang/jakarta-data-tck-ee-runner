@@ -148,3 +148,30 @@ class ReportTests(unittest.TestCase):
                                         capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("Incomplete data", result.stdout)
+
+    def test_contradictory_counts_qualify_case_comparison(self):
+        from xml.etree import ElementTree as ET
+        from tck_report import load_case_reports, render_cases
+        for provider in ("liberty", "glassfish", "wildfly"):
+            self.write_cases(provider, [("method", None)])
+        path = (self.root / "runners" / "runner-liberty" / "target"
+                / "surefire-reports" / "TEST-cases.xml")
+        tree = ET.parse(path)
+        tree.getroot().set("failures", "1")
+        tree.write(path, encoding="utf-8")
+        rows = self.case_csv()
+        self.assertEqual([rows[0][p] for p in ("Open Liberty", "GlassFish", "WildFly")],
+                         ["pass", "pass", "pass"])
+        self.assertEqual(rows[0]["Comparison"], "Incomplete data")
+        self.assertEqual(rows[1]["Comparison"], "Incomplete data")
+        md = render_cases(*load_case_reports(self.root), "markdown")
+        self.assertIn("| method | pass | pass | pass | Incomplete data |", md)
+
+    def test_incomplete_counts_preserve_observed_differences(self):
+        from tck_report import load_case_reports, render_cases
+        self.write_cases("liberty", [("method", "failure")], total=2)
+        self.write_cases("glassfish", [("method", None)])
+        self.write_cases("wildfly", [("method", None)])
+        self.assertEqual(self.case_csv()[0]["Comparison"], "Different; Incomplete data")
+        md = render_cases(*load_case_reports(self.root), "markdown")
+        self.assertIn("**Different; Incomplete data**", md)

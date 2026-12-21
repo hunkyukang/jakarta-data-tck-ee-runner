@@ -124,23 +124,24 @@ def load_case_reports(root):
 
 def case_rows(reports, incomplete):
     for suite, cases in sorted(reports.items()):
+        suite_incomplete = any((suite, p) in incomplete for p in PROVIDERS)
         for (classname, name), outcomes in sorted(cases.items()):
             values = [outcomes.get(p, "incomplete" if (suite, p) in incomplete else "missing")
                       for p in PROVIDERS]
-            yield suite, classname, name, values, case_status(values)
-        if any((suite, p) in incomplete for p in PROVIDERS):
+            yield suite, classname, name, values, case_status(values, suite_incomplete=suite_incomplete)
+        if suite_incomplete:
             values = ["incomplete" if (suite, p) in incomplete else "—" for p in PROVIDERS]
             yield suite, "", "", values, "Incomplete data"
 
 
-def case_status(values):
+def case_status(values, *, suite_incomplete=False):
     observed = set(values) & set(FIELDS)
     notes = []
     if len(observed) > 1:
         notes.append("Different")
     for value, label in (("ambiguous", "Ambiguous data"), ("incomplete", "Incomplete data"),
                          ("missing", "Missing data")):
-        if value in values:
+        if value in values or (value == "incomplete" and suite_incomplete):
             notes.append(label)
     return "; ".join(notes) or "Same"
 
@@ -159,6 +160,7 @@ def render_cases(reports, incomplete, format):
         return output.getvalue()
     lines = ["# Jakarta Data TCK case comparison", "",
              "Missing means no matching case; incomplete means case details are insufficient.",
+             "Incomplete suite counts qualify all affected comparisons; displayed outcomes are observed details.",
              "Blank case names mark suites with incomplete details.", "",
              "| " + " | ".join(headers) + " |",
              "| " + " | ".join(["---"] * len(headers)) + " |"]
