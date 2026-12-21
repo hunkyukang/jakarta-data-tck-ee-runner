@@ -114,3 +114,37 @@ class ReportTests(unittest.TestCase):
         result = subprocess.run(command + ["--format", "csv"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(next(csv.DictReader(io.StringIO(result.stdout)))["Test case"], "'=SUM(1|2)")
+
+    def test_case_markdown_highlights_differences(self):
+        self.write_cases("liberty", [("method", "failure")])
+        self.write_cases("glassfish", [("method", None)])
+        from tck_report import load_case_reports, render_cases
+        reports = load_case_reports(self.root)
+        self.assertIn("**Different; Missing data**", render_cases(*reports, "markdown"))
+        self.assertEqual(self.case_csv()[0]["Comparison"], "Different; Missing data")
+
+    def test_case_cli_zero_tests_has_clear_diagnostic(self):
+        self.write("liberty", "tck.Empty", tests=0)
+        command = [sys.executable, str(Path(__file__).with_name("tck_report.py")),
+                   "--root", str(self.root)]
+        for fmt in ("markdown", "csv"):
+            with self.subTest(format=fmt):
+                result = subprocess.run(command + ["--view", "case", "--format", fmt],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("No test cases in Surefire reports", result.stderr)
+                self.assertEqual(result.stdout, "")
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("tck.Empty", result.stdout)
+
+    def test_case_cli_counts_only_still_reports_incomplete(self):
+        self.write("liberty", "tck.Sample", tests=2)
+        command = [sys.executable, str(Path(__file__).with_name("tck_report.py")),
+                   "--root", str(self.root), "--view", "case"]
+        for fmt in ("markdown", "csv"):
+            with self.subTest(format=fmt):
+                result = subprocess.run(command + ["--format", fmt],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("Incomplete data", result.stdout)
