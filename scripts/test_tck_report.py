@@ -32,15 +32,33 @@ class ReportTests(unittest.TestCase):
         folder.mkdir(parents=True, exist_ok=True)
         return folder / "TEST-input.xml"
 
+    def test_accepts_declaration_text_in_both_views(self):
+        path = self.report_path()
+        text = '<!DOCTYPE html> <!ENTITY label "sample">'
+        for output in (f"<![CDATA[{text}]]>", f"<!-- {text} -->", f"<?log {text}?>"):
+            with self.subTest(output=output):
+                path.write_text(
+                    '<testsuite name="tck.Sample" tests="1"><testcase name="method">'
+                    f'<system-out>{output}</system-out></testcase></testsuite>',
+                    encoding="utf-8",
+                )
+                self.assertEqual(load_reports(self.root)["tck.Sample"]["liberty"], (1, 0, 0, 0))
+                self.assertEqual(self.case_csv()[0]["Open Liberty"], "pass")
+
     def test_rejects_declarations_in_both_views(self):
         from tck_report import load_case_reports
         path = self.report_path()
         for encoding in ("utf-8", "utf-16"):
-            path.write_bytes(('<!DOCTYPE testsuite [<!ENTITY label "sample">]>'
-                              '<testsuite name="&label;" tests="1"/>').encode(encoding))
-            for load in (load_reports, load_case_reports):
-                with self.assertRaisesRegex(ValueError, "declaration"):
-                    load(self.root)
+            for xml in (
+                '<!DOCTYPE testsuite><testsuite name="sample" tests="1"/>',
+                '<!DOCTYPE testsuite [<!ENTITY label "sample">]>'
+                '<testsuite name="&label;" tests="1"/>',
+            ):
+                with self.subTest(encoding=encoding, xml=xml):
+                    path.write_bytes(xml.encode(encoding))
+                    for load in (load_reports, load_case_reports):
+                        with self.assertRaisesRegex(ValueError, "declaration"):
+                            load(self.root)
 
     def test_report_size_boundary(self):
         from unittest.mock import patch

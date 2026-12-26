@@ -21,6 +21,12 @@ FIELDS = ("pass", "fail", "error", "skip")
 MAX_REPORT_BYTES = 16 * 1024 * 1024
 
 
+class ReportTreeBuilder(ElementTree.TreeBuilder):
+    def doctype(self, name, pubid, system):
+        # Reject the DTD before its internal subset can define entities.
+        raise ValueError("DTD and entity declarations are not allowed")
+
+
 def reject_link(path):
     if path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction()):
         raise ValueError(f"{path}: linked reports are not supported")
@@ -46,11 +52,8 @@ def read_report(path, *, include_cases=False):
             data = stream.read(MAX_REPORT_BYTES + 1)
         if len(data) > MAX_REPORT_BYTES:
             raise ValueError("report exceeds size limit")
-        # Include UTF-16 markup in the check without changing the parser input.
-        markup = data.replace(b"\0", b"")
-        if b"<!DOCTYPE" in markup or b"<!ENTITY" in markup:
-            raise ValueError("DTD and entity declarations are not allowed")
-        suite = ElementTree.fromstring(data)
+        parser = ElementTree.XMLParser(target=ReportTreeBuilder())
+        suite = ElementTree.fromstring(data, parser=parser)
         name = suite.get("name")
         if suite.tag != "testsuite" or not name:
             raise ValueError("expected a named Surefire testsuite")
